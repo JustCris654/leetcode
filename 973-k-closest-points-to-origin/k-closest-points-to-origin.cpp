@@ -1,51 +1,45 @@
-// K Closest Points to Origin tramite selezione probabilistica / Quickselect (cap. 17, §17.1).
-// Scelta casuale del perno in [start, end] per ottenere tempo atteso O(n).
+// K Closest Points to Origin tramite selezione probabilistica con partizione a 3 vie (cap. 17, §17.1).
+// Distanza al quadrato intera, std::swap e partizione Dutch National Flag per gestire duplicati in O(n) atteso.
 class Solution {
 private:
-    int pivot(vector<vector<int>>& v, int start, int end) {
-        auto x = v[start];
-        int j = start;
+    int dist2(const vector<int>& p) { return p[0] * p[0] + p[1] * p[1]; }
 
-        for (int i = start; i <= end; i++) {
-            if (pow(v[i][0], 2) + pow(v[i][1], 2) <
-                pow(v[start][0], 2) + pow(v[start][1], 2)) {
-                j++;
-                int tmpx = v[i][0];
-                int tmpy = v[i][1];
-                v[i][0] = v[j][0];
-                v[i][1] = v[j][1];
-                v[j][0] = tmpx;
-                v[j][1] = tmpy;
+    pair<int, int> pivot(vector<vector<int>>& v, int start, int end,
+                         std::mt19937& gen) {
+        int r = std::uniform_int_distribution<>(start, end)(gen);
+        int pivotDist = dist2(v[r]);
+
+        int lt = start, i = start, gt = end;
+        while (i <= gt) {
+            int d = dist2(v[i]);
+            if (d < pivotDist) {
+                swap(v[lt], v[i]);
+                lt++;
+                i++;
+            } else if (d > pivotDist) {
+                swap(v[i], v[gt]);
+                gt--;
+            } else {
+                i++;
             }
         }
 
-        v[start] = v[j];
-        v[j] = x;
-
-        return j;
+        return {lt, gt};
     }
 
-    int selection(vector<vector<int>>& v, int start, int end, int k,
+    int selection(vector<vector<int>>& v, int start, int end, int target,
                   std::mt19937& gen) {
         if (start >= end)
             return start;
 
-        int r = std::uniform_int_distribution<>(start, end)(gen);
-        int tmpx = v[r][0];
-        int tmpy = v[r][1];
-        v[r][0] = v[start][0];
-        v[r][1] = v[start][1];
-        v[start][0] = tmpx;
-        v[start][1] = tmpy;
+        auto [lt, gt] = pivot(v, start, end, gen);
 
-        int j = pivot(v, start, end);
-        int q = j - start + 1;
-        if (k == q) {
-            return j;
-        } else if (k < q) {
-            return selection(v, start, j - 1, k, gen);
+        if (target < lt) {
+            return selection(v, start, lt - 1, target, gen);
+        } else if (target > gt) {
+            return selection(v, gt + 1, end, target, gen);
         } else {
-            return selection(v, j + 1, end, k - q, gen);
+            return target;
         }
     }
 
@@ -54,7 +48,7 @@ public:
         std::random_device rd;
         std::mt19937 gen(rd());
 
-        selection(points, 0, static_cast<int>(points.size()) - 1, k, gen);
+        selection(points, 0, static_cast<int>(points.size()) - 1, k - 1, gen);
         points.resize(k);
 
         return points;
