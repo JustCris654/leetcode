@@ -16,13 +16,11 @@ public:
         int b = static_cast<int>(grid[0].size());
 
         queue<Pos> q;
-        vector<bool> visited(a * b, false);
 
         for (int i = 0; i < a; i++) {
             for (int j = 0; j < b; j++) {
                 if (grid[i][j] == 2) {
                     q.push(Pos{i, j, 0});
-                    visited[i * b + j] = true;
                 }
             }
         }
@@ -31,15 +29,13 @@ public:
         while (!q.empty()) {
             Pos p = q.front();
             q.pop();
+            time = max(time, p.time);
 
             for (const auto& dir : dirs) {
                 int x = p.x + dir[0];
                 int y = p.y + dir[1];
-                time = max(time, p.time);
 
-                if (x >= 0 && x < a && y >= 0 && y < b && grid[x][y] == 1 &&
-                    !visited[b * x + y]) {
-                    visited[b * x + y] = true;
+                if (x >= 0 && x < a && y >= 0 && y < b && grid[x][y] == 1) {
                     grid[x][y] = 2;
                     q.push(Pos{x, y, p.time + 1});
                 }
